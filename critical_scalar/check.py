@@ -15,6 +15,8 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parent
 
 def q(x):
+    # JSON floats encode recorded bounds: retain their exact binary rational
+    # values. Strings such as '9/100' are already exact rational constants.
     return F.from_float(x) if isinstance(x,float) else F(x)
 
 def require(condition,message):
@@ -25,6 +27,8 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--report',type=Path)
     args=parser.parse_args()
+    # Integrity ties this assembly to the recorded reference, arithmetic,
+    # and verifier. A full rerun of verify.py establishes the enclosures anew.
     manifest=json.loads((ROOT/'manifest.json').read_text())
     for name,wanted in manifest['files'].items():
         require(hashlib.sha256((ROOT/name).read_bytes()).hexdigest()==wanted,
@@ -48,6 +52,8 @@ def main():
         '|P-b+c*x^2/3|<=x^4 for |x|<=1/4'}
     require(required_bounds<=set(x['input_envelopes']['exact_global_bounds']),
             'Missing exact global reference comparisons')
+    # Use lower endpoints for positive gaps and upper endpoints for errors;
+    # every subsequent comparison is performed with Fraction arithmetic.
     a,b,c=(q(x['parameters'][k]) for k in ('a','b','c'))
     require(a==3*c/(6*b+c),'Critical parameter feedback')
     env=x['input_envelopes']; raw=x['bounded_nonlocal_part']
@@ -67,6 +73,8 @@ def main():
     require(q(raw['raw_Gram'][2][2][1])<36,'Cb<=2')
     require(q(raw['raw_Gram'][0][0][1])<36,'Cc<=2')
     Cb=Cc=F(2); CP=F(400); Ca=F(4); CD=F(304)
+    # rB is the surrounding ball on which the analytic estimates hold;
+    # r is the smaller Newton radius. Gamma and Cimg come from those lemmas.
     rB=F(1,10**5); r=F(1,10**15); Gamma=F(10**10); Cimg=F(4*10**7)
     bmin,bmax=b-Cb*rB,b+Cb*rB
     cmin,cmax=c-Cc*rB,c+Cc*rB
@@ -94,6 +102,8 @@ def main():
     beta=1+(R0+deltaK)/kappa
     etaN=E0/kappa
     require(beta<142 and etaN<F(158,10**18),'Newton inverse and defect')
+    # invariance<r maps the closed Newton ball into itself; contraction<1
+    # makes the Newton map a contraction on that ball.
     invariance=etaN+beta*Gamma*r*r/2
     contraction=beta*Gamma*r
     require(r<rB and invariance<r and contraction<1,'Newton radius inequalities')
@@ -103,16 +113,20 @@ def main():
     require(A<F(41,10**9) and H3<F(41,10**9),'Strong image closeness')
     aplus=F(7,10); alplus=F(2,5); dplus=F(2,5)
     require(amax<aplus and (3-amin)/6<alplus and 1-amin<dplus,'Rate envelopes')
+    # Transfer the fixed-a quadratic-form bound from the rational reference
+    # to the exact profile using the proved strong image estimates.
     s={name:q(value) for name,value in ts.items()}
     Hv=(s['S2_upper']+s['S3_upper'])*r+s['Sd_upper']*H3
     local=(1+aplus/2)*Hv+Ca*r*(b+s['Uprime_abs_upper']/2+s['J0_upper']/2)
     local+=dplus*Cb*r+aplus*CP*r*s['J0_upper']/2
-    # sqrt(b/pi)<1 follows from b<1 and pi>3; using1 is a safe rational bound.
+    # sqrt(b/pi)<1 follows from b<1 and pi>3; using 1 is a safe rational bound.
     nonlocal_error=s['S1_upper']*A+CD*(Ca*r*s['Np_upper']+aplus*(r+s['Cp_upper']*H3))
     nonlocal_error+=(Ca*r/6)*s['Nr_upper']+alplus*s['Cr_upper']*H3
     epsilon=local+nonlocal_error
     require(epsilon<F(1,1000),'Exact-profile form perturbation')
     require(etaL-epsilon>F(1,20),'Exact-profile fixed-a coercivity')
+    # Float conversion below is for the readable report only. No rounded
+    # report value is used in any of the inequalities checked above.
     report={
         'status':'PASS: exact critical profile and fixed-parameter coercivity',
         'scope':'One profile and its selected a; analytic periodic transfer gives smooth periodic blowup.',

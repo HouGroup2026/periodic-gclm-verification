@@ -1,10 +1,12 @@
 # Scalar critical-profile certificate
 
-This certificate constructs **one** smooth critical whole-line profile with its selected
-parameter a in (0.689,0.690), and proves fixed-parameter PDE coercivity in
-the rational reference weight with constant 1/20. The analytic periodic
-transfer theorem then constructs smooth periodic blowup. It does not
-assert stability of every continuation profile or prescribe a in advance.
+This certificate supplies the scalar bounds used in Appendix A to construct
+**one** smooth critical whole-line profile with its selected parameter a in
+(0.689,0.690), and to prove fixed-parameter PDE coercivity in the rational
+reference weight with constant 1/20. The analytic periodic transfer theorem
+then gives smooth periodic blowup. The verification concerns this one
+profile and its selected parameter; it does not assert stability of every
+continuation profile or prescribe a in advance.
 
 ## What is computed
 
@@ -34,8 +36,8 @@ Recompute all scalar continuum enclosures from the exact reference:
 The verifier also retains a demonstration mode for a simpler rational
 reference; the command above explicitly selects the certified degree 96
 reference. Recomputation needs only the Python standard library. The stored numerical
-fields are deterministic for the documented binary64 arithmetic. An output
-path or reference path can change provenance strings without changing any
+fields are deterministic for the documented binary64 arithmetic. The reference
+file path can change provenance metadata without changing any
 mathematical result. Do not overwrite the frozen files during ordinary
 reproduction, since their hashes are checked by `manifest.json`.
 
@@ -47,20 +49,21 @@ f0=z^5[1-20(1-z)+(1-z)^2 Q(z)]. It contains no sampled diagnostics.
 to dyadic local Taylor charts with directed 180-digit Decimal arithmetic,
 and encloses every scalar angle cell with outward binary64 operations.
 Omitted Taylor coefficients are bounded by their absolute sum on the whole
-chart. All discarded remainders are included. `interval.py` contains only
-the small scalar arithmetic implementation: pi follows from Machin's
-identity with alternating rational remainders; elementary sine enclosures
-use alternating Taylor series. Logarithm/exponential scalar evaluations
-use Decimal's correctly rounded operations with outward neighboring values.
+chart. All discarded remainders are included. `interval.py` implements the
+outward scalar arithmetic and encloses pi using Machin's identity with
+alternating rational remainders. The sine enclosures in `verify.py` use
+alternating Taylor series. Logarithm/exponential scalar evaluations in
+`interval.py` use Decimal's correctly rounded operations with outward
+neighboring values.
 
 `scalar.json` contains the complete scalar report. `check.py` uses exact
 rational arithmetic for every final inequality and checks all provenance
 hashes. Its Gaussian/Hessian/image constants are analytic bounds proved
-in the accompanying TeX; the checker verifies their explicit hypotheses,
+in Appendix A of the paper; the checker verifies their explicit hypotheses,
 not an unproved convergence criterion. `nonlinear.json` is a readable
 summary produced by `check.py --report`; it is not a new premise.
 
-For the complete independent reproduction, including comparison of the
+For the complete recomputation, including comparison of the
 recorded and regenerated mathematical fields, use `python3 reproduce.py`
 from the repository root as described in the main README. The recorded
 report retains its original reference-path metadata; this does not affect

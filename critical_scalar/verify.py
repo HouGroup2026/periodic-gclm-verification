@@ -21,6 +21,8 @@ from pathlib import Path
 from interval import IV, PI, rational_bounds
 
 
+# Polynomial lists use ascending powers. Their algebra is exact over F;
+# interval evaluation is introduced only when enclosing a whole domain.
 def trim(p):
     p = list(p)
     while len(p) > 1 and p[-1] == 0:
@@ -118,6 +120,8 @@ class ChartPolynomial:
                     bounds.append(transformed)
             coefficients=[IV(rational_bounds(F(lo))[0],rational_bounds(F(hi))[1])
                           for lo,hi in zip(*bounds)]
+            # Derivatives here are with respect to xi=(u-center)/radius.
+            # Each truncated derivative receives its own uniform tail bound.
             first=[j*coefficients[j] for j in range(1,len(coefficients))]
             second=[j*(j-1)*coefficients[j] for j in range(2,len(coefficients))]
             self.charts.append((center,radius,compact_coefficients(coefficients),
@@ -137,6 +141,9 @@ class ChartPolynomial:
             midpoint=F.from_float((left+right)/2)
             middle=((IV.exact(midpoint)-center)/radius).intersect(IV(-1.,1.))
             delta=(IV(left,right)-midpoint)/radius
+            # Taylor's formula encloses every point of this subinterval:
+            # the midpoint evaluations are accompanied by a full-domain
+            # second-derivative remainder, not treated as sampled bounds.
             value=compact_horner(p,middle)
             if p1[0]:
                 value+=compact_horner(p1,middle)*delta
@@ -171,6 +178,8 @@ def bernstein_coefficients(p):
 
 
 def positive_bernstein(p,max_degree=256):
+    # On [0,1] the Bernstein basis is a nonnegative partition of unity,
+    # so nonnegative coefficients certify a global polynomial inequality.
     # Degree elevation preserves the represented polynomial exactly.
     n=len(p)-1
     values=bernstein_coefficients(p)
@@ -198,6 +207,8 @@ def beta_integral(p,cos4=True,cos_power=2):
 
 
 def reciprocal_polynomial(p,center,order):
+    # Write 1/p=(1/center)*sum_j (1-p/center)^j. The Bernstein
+    # bounds certify both p>0 and a uniform geometric-series remainder.
     q=add([F(1)],scale(p,-1/center))
     n=len(p)-1
     values=bernstein_coefficients(p)
@@ -262,6 +273,8 @@ def inverse_rational(matrix):
 
 
 def interval_ldl(matrix):
+    # Nonzero pivot intervals certify inertia by congruence, without
+    # approximating eigenvalues. An unresolved sign stops the verification.
     n = len(matrix)
     lower = [[IV.exact(i==j) for j in range(n)] for i in range(n)]
     pivots = []
@@ -310,8 +323,8 @@ def reference(q):
 
 
 def reference_Q(q_coefficients,q=None,tail_order=5,spatial_scale=F(2)):
-    # Q has ascending powers of z=(1+x^2/4)^(-1).
-    # In the integration coordinate u=1-z, f=(1-u)^5 A(u).
+    # Q has ascending powers of z=(1+x^2/spatial_scale^2)^(-1).
+    # In the integration coordinate u=1-z, f=(1-u)^k A(u), k=tail_order.
     if tail_order<5:
         raise ValueError('The energy construction requires tail_order>=5')
     spatial_scale=F(spatial_scale)
@@ -327,6 +340,8 @@ def reference_Q(q_coefficients,q=None,tail_order=5,spatial_scale=F(2)):
     a = 3*c/(6*b+c)
     gamma = (1-a)*b
     alpha = (3-a)/6
+    # The local polynomial names z and om represent u and 1-u here;
+    # the input Q still uses the reference coordinate z=1-u above.
     z,om = [F(0),F(1)],[F(1),F(-1)]
     aa=[F(1),F(tail_order)-s2]
     for i,cq in enumerate(q_coefficients):
@@ -341,6 +356,8 @@ def reference_Q(q_coefficients,q=None,tail_order=5,spatial_scale=F(2)):
     jbar = scale(add(scale(aa,tail_order),scale(mul(om,deriv(aa)),-1)),2)
     jnum = mul(z,jbar)
     rr = add(mul(aa,add(scale(pp,1-a),dp,[-gamma])),scale(mul(pp,jnum),a))
+    # Exact vanishing coefficients remove the origin factors before any
+    # interval evaluation, avoiding a numerical division by u at u=0.
     assert rr[0] == rr[1] == 0
     rbar = rr[2:]
     damping = add(scale(aa,gamma),scale(mul(pp,aa),(5*a-2)/2),
@@ -352,7 +369,8 @@ def reference_Q(q_coefficients,q=None,tail_order=5,spatial_scale=F(2)):
     ebar = ee[1:]
     zz = [mul(om,aa),scale(mul(power(om,2),jbar),1/s2),
           scale(mul(z,aa),s2),scale(mul(power(om,2),ebar),1/s2)]
-    # P=(1-z)V. Exact polynomial division, then positive Bernstein test.
+    # P(u)=(1-u)V(u): remove the tail factor by exact polynomial division.
+    # Positivity of V is checked by the selected verification method.
     vv = [pp[0]]
     for k in range(1,len(pp)-1):
         vv.append(pp[k]+vv[-1])
@@ -509,7 +527,7 @@ def certify_polynomial(data,rank_bound,order=14):
     raw_augmented=sqrt_iv(raw_gram[3][3]*raw_b)/PI
     raw_linear=raw_stretch+raw_primitive+raw_trace
     # Frozen transport bounds for q=Phi(f0)-f0, obtained from its PDE defect.
-    # In W coordinates, T0 qW=-F0. The extra energy weight (1+x^2/4)^3
+    # In W coordinates, T0 qW=-F0. The extra weight (1+x^2/spatial_scale^2)^3
     # has damping Dhat-3*a*P*u.
     high_damping=F(3,20)
     high_num=add(dd,scale(mul(mul(data['P'],z),aa),-3*a))
@@ -594,6 +612,8 @@ def certify_charts(data,panels,rank_bound,chart_count=96,precision=180,
     Directed-decimal chart conversion and outward binary64 Taylor bounds
     enclose each entire angle cell. No endpoint or tail is omitted.
     """
+    # This is the method selected by reproduce.py for the degree-96 Q.
+    # x=s*tan(theta), u=sin(theta)^2 compactifies the half-line to u in [0,1].
     order,s=data['tail_order'],data['spatial_scale']
     a,al=data['a'],data['alpha']
     u_poly,om_poly=[F(0),F(1)],[F(1),F(-1)]
@@ -643,6 +663,8 @@ def certify_charts(data,panels,rank_bound,chart_count=96,precision=180,
     print('Integrating complete angle interval',flush=True)
     edges=[IV.exact(0)]+[sine_iv(PI*F(i,2*panels))**2
                          for i in range(1,panels)]+[IV.exact(1)]
+    # 'width' encloses each exact angle-cell width. Each outward u interval
+    # below covers the entire cell, including the first and last endpoints.
     width=PI/(2*panels)
     gram=[[IV.exact(0) for _ in range(4)] for _ in range(4)]
     raw=[[IV.exact(0) for _ in range(4)] for _ in range(4)]
@@ -681,17 +703,24 @@ def certify_charts(data,panels,rank_bound,chart_count=96,precision=180,
             test=cp[label](u)
             if test.lo<0:
                 raise ArithmeticError(('Reference envelope unresolved',label,i,test.to_json()))
+        # Intersect with the damping lower bound already proved above;
+        # this sharpens the denominator without adding an assumption.
         dv=cp['Dnum'](u).intersect(IV((damping_lower*av).lo,math.inf))
         jbar=cp['jbar'](u)
         jn=u*jbar
         zv=[om*av,om**2*jbar/s**2,s**2*u*av,cp['Ebar'](u)/s**2]
         density=2*s*om**(order-3)
+        # Multiplying a full-cell integrand enclosure by the angle width
+        # encloses the integral. The factor 2 includes the other half-line.
+        # 'gram' uses damping weight; 'raw' bounds the bounded perturbation.
         for j in range(4):
             for k in range(j+1):
                 prod=zv[j]**2 if j==k else zv[j]*zv[k]
                 gram[j][k]+=width*density*prod/dv
                 raw[j][k]+=width*density*prod/av
         rb=cp['rbar'](u)
+        # The origin and infinity factors have been canceled algebraically;
+        # both residual integrands remain defined on the closed interval.
         common=width*(2/s**3)*u**2*rb**2/av
         residual2+=common*om**(order+1)
         high2+=common*om**(order-2)
@@ -724,6 +753,8 @@ def certify_charts(data,panels,rank_bound,chart_count=96,precision=180,
     cbar=[[F(1),-al,F(0),-al],[-al,F(0),F(0),F(0)],
           [F(0),F(0),F(0),-a],[-al,F(0),-a,F(0)]]
     ci=inverse_rational(cbar)
+    # The four-dimensional inertia test bounds the finite-rank energy
+    # contribution; it is not a spatial discretization of the PDE operator.
     pivots=interval_ldl([[2*PI*ci[i][j]-gram[i][j]/rank_bound
                          for j in range(4)] for i in range(4)])
     inertia=(sum(v.lo>0 for v in pivots),sum(v.hi<0 for v in pivots))
@@ -790,10 +821,12 @@ def certify_charts(data,panels,rank_bound,chart_count=96,precision=180,
 
 
 def main():
+    # The certified package is reproduced with --reference and --method
+    # charts; the defaults retain a separate simpler-reference example.
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--q',default='9/50')
     parser.add_argument('--reference',type=Path,
-        help='JSON with q_coefficients in ascending powers of z=(1+x^2/4)^(-1).')
+        help='JSON with q_coefficients in ascending powers of z=(1+x^2/scale^2)^(-1), with scale from reference.json.')
     parser.add_argument('--panels',type=int,default=4096)
     parser.add_argument('--method',choices=['polynomial','panels','charts'],default='polynomial')
     parser.add_argument('--charts',type=int,default=96)

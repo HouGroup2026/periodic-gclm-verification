@@ -34,8 +34,12 @@ def main():
                         default=HERE / 'reproduced',
                         help='Fresh directory for a full independent run.')
     args = parser.parse_args()
+    # All subprocesses use this interpreter, so the arithmetic model is the
+    # same for the recorded-certificate check and the independent rerun.
     if sys.float_info.radix != 2 or sys.float_info.mant_dig != 53:
         raise SystemExit('The frozen interval implementation requires binary64 floats.')
+    # This first stage checks integrity and the final rational inequalities;
+    # the continuum enclosures are recomputed only in the full run below.
     run([sys.executable, str(FROZEN / 'check.py')])
     if args.check_only:
         return
@@ -44,6 +48,8 @@ def main():
         raise SystemExit('Choose an output directory outside the frozen certificate.')
     if output.exists() and any(output.iterdir()):
         raise SystemExit('The output directory must be absent or empty.')
+    # Work on a complete copy so that the supplied certificate stays intact
+    # and the regenerated report can be checked against its own manifest.
     output.mkdir(parents=True, exist_ok=True)
     for source in FROZEN.iterdir():
         if source.is_file():
@@ -67,6 +73,8 @@ def main():
          '--report', str(output / 'nonlinear.json')])
     recorded = json.loads((FROZEN / 'scalar.json').read_text())
     reproduced = json.loads((output / 'scalar.json').read_text())
+    # File locations do not enter the mathematics. All other fields,
+    # including the code/reference provenance, participate in this comparison.
     recorded.pop('reference_path', None)
     reproduced.pop('reference_path', None)
     print('All recorded mathematical fields match exactly:', recorded == reproduced)

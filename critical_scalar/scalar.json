@@ -1192,6 +1192,6 @@
   },
   "reference_path": "certificates/critical_scalar/reference.json",
   "reference_sha256": "3a7f6f3ddfbd8fd2c7628b824a7ae28213406195ec8a12c4c738eadfe6343510",
-  "source_sha256": "5dd39607c256f7a3683c5a2f95abcc96c70cb21c113e4504138d42b5681bdd69",
-  "arithmetic_sha256": "e52263ca2cb6b5149596d3a279a93d84c48de65027fc715e164e0176cc1661eb"
+  "source_sha256": "3f37d2c38f72a166bf03db5ba22a3c334a99689ee333adf735e59c2a8e8225dd",
+  "arithmetic_sha256": "4de81a0281c23c6b8656130dcbd5359ca6782f735a16a58d73c92b92119b0191"
 }
