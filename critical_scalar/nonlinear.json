@@ -1,0 +1,28 @@
+{
+  "status": "PASS: exact critical profile and fixed-parameter coercivity",
+  "scope": "One profile and its selected a; analytic periodic transfer gives smooth periodic blowup.",
+  "norm": "Full-line X=L2(dx/(x^4*f0)); rho0=1/(x^6*f0)",
+  "enclosing_radius": "1/100000",
+  "Newton_radius": "1/1000000000000000",
+  "C_P": "400",
+  "C_D": "304",
+  "Hessian_upper": "10000000000",
+  "image_graph_upper": "40000000",
+  "PDE_residual_upper": 1.7209478390569185e-18,
+  "high_PDE_residual_upper": 7.884524210446217e-17,
+  "augmented_correction_upper": 1.7601494395896148e-14,
+  "Newton_inverse_upper": 141.70065870774025,
+  "Newton_defect_upper": 1.5711300239133937e-16,
+  "Newton_image_radius_upper": 1.5782150568487806e-16,
+  "Newton_contraction_upper": 0.0014170065870774025,
+  "relative_point_error_upper": 4.000000771040608e-08,
+  "high_graph_error_upper": 4.000000049001871e-08,
+  "fixed_a_form_error_upper": 0.0002694902963808464,
+  "fixed_a_gap_lower": 0.0627517393671009,
+  "proved_profile_parameter_interval": [
+    "689/1000",
+    "690/1000"
+  ],
+  "proved_fixed_a_coercivity": "1/20",
+  "arithmetic": "All checks above use exact rational arithmetic; displayed decimals summarize passed inequalities."
+}
